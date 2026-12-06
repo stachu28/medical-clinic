@@ -1,6 +1,7 @@
 package com.github.stachu28.medical_clinic.service;
 
 import com.github.stachu28.medical_clinic.exception.PatientAlreadyExistsException;
+import com.github.stachu28.medical_clinic.exception.PatientNotFoundException;
 import com.github.stachu28.medical_clinic.model.Patient;
 import com.github.stachu28.medical_clinic.repository.PatientRepository;
 import org.junit.jupiter.api.Test;
@@ -62,6 +63,97 @@ class PatientServiceTest {
                 .isInstanceOf(PatientAlreadyExistsException.class)
                 .hasMessage("patient with email anna@example.com already exists");
 
+        verify(patientRepository, never()).addNew(any());
+    }
+
+    @Test
+    void getByEmailShouldReturnPatientWhenExists() {
+        Patient anna = patient("anna@example.com");
+        when(patientRepository.findByEmail("anna@example.com")).thenReturn(Optional.of(anna));
+
+        assertThat(patientService.getByEmail("anna@example.com")).isSameAs(anna);
+    }
+
+    @Test
+    void getByEmailShouldThrowWhenPatientDoesNotExist() {
+        when(patientRepository.findByEmail("nikt@example.com")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> patientService.getByEmail("nikt@example.com"))
+                .isInstanceOf(PatientNotFoundException.class)
+                .hasMessage("patient with email nikt@example.com does not exist");
+    }
+
+    @Test
+    void deleteByEmailShouldDeleteWhenPatientExists() {
+        when(patientRepository.findByEmail("anna@example.com"))
+                .thenReturn(Optional.of(patient("anna@example.com")));
+
+        patientService.deleteByEmail("anna@example.com");
+
+        verify(patientRepository).deleteByEmail("anna@example.com");
+    }
+
+    @Test
+    void deleteByEmailShouldThrowAndNotDeleteWhenPatientDoesNotExist() {
+        when(patientRepository.findByEmail("nikt@example.com")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> patientService.deleteByEmail("nikt@example.com"))
+                .isInstanceOf(PatientNotFoundException.class);
+
+        verify(patientRepository, never()).deleteByEmail(any());
+    }
+
+    @Test
+    void editByEmailShouldReplacePatientWhenEmailIsUnchanged() {
+        Patient newData = patient("anna@example.com");
+        newData.setLastName("Kowalska");
+        when(patientRepository.findByEmail("anna@example.com"))
+                .thenReturn(Optional.of(patient("anna@example.com")));
+        when(patientRepository.addNew(newData)).thenReturn(newData);
+
+        assertThat(patientService.editByEmail("anna@example.com", newData)).isSameAs(newData);
+
+        verify(patientRepository).deleteByEmail("anna@example.com");
+        verify(patientRepository).addNew(newData);
+    }
+
+    @Test
+    void editByEmailShouldMovePatientWhenNewEmailIsFree() {
+        Patient newData = patient("anna.nowak@example.com");
+        when(patientRepository.findByEmail("anna@example.com"))
+                .thenReturn(Optional.of(patient("anna@example.com")));
+        when(patientRepository.findByEmail("anna.nowak@example.com")).thenReturn(Optional.empty());
+        when(patientRepository.addNew(newData)).thenReturn(newData);
+
+        assertThat(patientService.editByEmail("anna@example.com", newData)).isSameAs(newData);
+
+        verify(patientRepository).deleteByEmail("anna@example.com");
+        verify(patientRepository).addNew(newData);
+    }
+
+    @Test
+    void editByEmailShouldThrowAndChangeNothingWhenNewEmailBelongsToAnotherPatient() {
+        Patient newData = patient("jan@example.com");
+        when(patientRepository.findByEmail("anna@example.com"))
+                .thenReturn(Optional.of(patient("anna@example.com")));
+        when(patientRepository.findByEmail("jan@example.com"))
+                .thenReturn(Optional.of(patient("jan@example.com")));
+
+        assertThatThrownBy(() -> patientService.editByEmail("anna@example.com", newData))
+                .isInstanceOf(PatientAlreadyExistsException.class);
+
+        verify(patientRepository, never()).deleteByEmail(any());
+        verify(patientRepository, never()).addNew(any());
+    }
+
+    @Test
+    void editByEmailShouldThrowWhenPatientDoesNotExist() {
+        when(patientRepository.findByEmail("nikt@example.com")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> patientService.editByEmail("nikt@example.com", patient("nikt@example.com")))
+                .isInstanceOf(PatientNotFoundException.class);
+
+        verify(patientRepository, never()).deleteByEmail(any());
         verify(patientRepository, never()).addNew(any());
     }
 }
