@@ -11,4 +11,8 @@ public interface PatientRepository {
     Optional<Patient> findByEmail(String email);
 
     Patient addNew(Patient patient);
+
+    void deleteByEmail(String email);
+
+    Patient editByEmail(String email, Patient newData);
 }

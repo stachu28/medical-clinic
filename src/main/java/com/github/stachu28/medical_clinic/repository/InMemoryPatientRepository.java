@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.Optional;
 
 @Repository
-public class InMemoryPatientRepository implements PatientRepository{
+public class InMemoryPatientRepository implements PatientRepository {
     private final Map<String, Patient> patients = new LinkedHashMap<>();
 
     @Override
@@ -26,5 +26,16 @@ public class InMemoryPatientRepository implements PatientRepository{
     public Patient addNew(Patient patient) {
         patients.put(patient.getEmail(), patient);
         return patient;
+    }
+
+    @Override
+    public void deleteByEmail(String email) {
+        patients.remove(email);
+    }
+
+    @Override
+    public Patient editByEmail(String email, Patient newData) {
+        patients.replace(email, newData);
+        return newData;
     }
 }
