@@ -179,18 +179,20 @@ class PatientServiceTest {
 
     @Test
     void changePasswordShouldThrowWhenPasswordIsNull() {
+        when(patientRepository.findByEmail("anna@example.com"))
+                .thenReturn(Optional.of(patient("anna@example.com")));
+
         assertThatThrownBy(() -> patientService.changePassword("anna@example.com", null))
                 .isInstanceOf(InvalidPasswordException.class);
-
-        verify(patientRepository, never()).findByEmail(any());
     }
 
     @Test
     void changePasswordShouldThrowWhenPasswordIsBlank() {
+        when(patientRepository.findByEmail("anna@example.com"))
+                .thenReturn(Optional.of(patient("anna@example.com")));
+
         assertThatThrownBy(() -> patientService.changePassword("anna@example.com", "   "))
                 .isInstanceOf(InvalidPasswordException.class);
-
-        verify(patientRepository, never()).findByEmail(any());
     }
 
     @Test
