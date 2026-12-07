@@ -1,5 +1,6 @@
 package com.github.stachu28.medical_clinic.service;
 
+import com.github.stachu28.medical_clinic.exception.InvalidPasswordException;
 import com.github.stachu28.medical_clinic.exception.PatientAlreadyExistsException;
 import com.github.stachu28.medical_clinic.exception.PatientNotFoundException;
 import com.github.stachu28.medical_clinic.model.Patient;
@@ -37,12 +38,19 @@ public class PatientService {
 
     public Patient editByEmail(String email, Patient newData) {
         getByEmail(email);
-
         if (!email.equals(newData.getEmail()) && patientRepository.findByEmail(newData.getEmail()).isPresent()) {
             throw new PatientAlreadyExistsException(newData.getEmail());
         }
-
         patientRepository.deleteByEmail(email);
         return patientRepository.addNew(newData);
+    }
+
+    public Patient changePassword(String email, String newPassword) {
+        if (newPassword == null || newPassword.isBlank()) {
+            throw new InvalidPasswordException();
+        }
+        Patient patient = getByEmail(email);
+        patient.setPassword(newPassword);
+        return patient;
     }
 }

@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/patients")
@@ -39,5 +40,10 @@ public class PatientController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable String email) {
         patientService.deleteByEmail(email);
+    }
+
+    @PatchMapping("/{email}/password")
+    public Patient changePassword(@PathVariable String email, @RequestBody Map<String, String> body) {
+        return patientService.changePassword(email, body.get("password"));
     }
 }

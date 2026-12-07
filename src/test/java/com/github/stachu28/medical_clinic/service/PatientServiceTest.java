@@ -1,5 +1,6 @@
 package com.github.stachu28.medical_clinic.service;
 
+import com.github.stachu28.medical_clinic.exception.InvalidPasswordException;
 import com.github.stachu28.medical_clinic.exception.PatientAlreadyExistsException;
 import com.github.stachu28.medical_clinic.exception.PatientNotFoundException;
 import com.github.stachu28.medical_clinic.model.Patient;
@@ -10,6 +11,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -155,5 +157,47 @@ class PatientServiceTest {
 
         verify(patientRepository, never()).deleteByEmail(any());
         verify(patientRepository, never()).addNew(any());
+    }
+
+    @Test
+    void changePasswordShouldChangeOnlyPassword() {
+        Patient anna = new Patient("anna@example.com", "Tajne#2026", "ABC123456",
+                "Anna", "Nowak", "600100200", LocalDate.of(1990, 5, 12));
+        when(patientRepository.findByEmail("anna@example.com")).thenReturn(Optional.of(anna));
+
+        Patient result = patientService.changePassword("anna@example.com", "Nowe#Haslo2026");
+
+        assertThat(result).isSameAs(anna);
+        assertThat(anna.getPassword()).isEqualTo("Nowe#Haslo2026");
+        assertThat(anna.getEmail()).isEqualTo("anna@example.com");
+        assertThat(anna.getIdCardNo()).isEqualTo("ABC123456");
+        assertThat(anna.getFirstName()).isEqualTo("Anna");
+        assertThat(anna.getLastName()).isEqualTo("Nowak");
+        assertThat(anna.getPhoneNumber()).isEqualTo("600100200");
+        assertThat(anna.getBirthday()).isEqualTo(LocalDate.of(1990, 5, 12));
+    }
+
+    @Test
+    void changePasswordShouldThrowWhenPasswordIsNull() {
+        assertThatThrownBy(() -> patientService.changePassword("anna@example.com", null))
+                .isInstanceOf(InvalidPasswordException.class);
+
+        verify(patientRepository, never()).findByEmail(any());
+    }
+
+    @Test
+    void changePasswordShouldThrowWhenPasswordIsBlank() {
+        assertThatThrownBy(() -> patientService.changePassword("anna@example.com", "   "))
+                .isInstanceOf(InvalidPasswordException.class);
+
+        verify(patientRepository, never()).findByEmail(any());
+    }
+
+    @Test
+    void changePasswordShouldThrowWhenPatientDoesNotExist() {
+        when(patientRepository.findByEmail("nikt@example.com")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> patientService.changePassword("nikt@example.com", "Nowe#Haslo2026"))
+                .isInstanceOf(PatientNotFoundException.class);
     }
 }
