@@ -1,0 +1,21 @@
+meta {
+  name: Pacjent po e-mailu
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/patients/anna.nowak@example.com
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}
