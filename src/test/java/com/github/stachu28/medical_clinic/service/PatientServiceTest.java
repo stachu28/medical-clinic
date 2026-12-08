@@ -7,12 +7,15 @@ import com.github.stachu28.medical_clinic.dto.PatientUpdateCommand;
 import com.github.stachu28.medical_clinic.exception.InvalidPasswordException;
 import com.github.stachu28.medical_clinic.exception.PatientAlreadyExistsException;
 import com.github.stachu28.medical_clinic.exception.PatientNotFoundException;
+import com.github.stachu28.medical_clinic.mapper.PatientMapper;
+import com.github.stachu28.medical_clinic.mapper.PatientMapperImpl;
 import com.github.stachu28.medical_clinic.model.Patient;
 import com.github.stachu28.medical_clinic.repository.PatientRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
@@ -31,6 +34,8 @@ class PatientServiceTest {
 
     @Mock
     private PatientRepository patientRepository;
+    @Spy
+    private PatientMapper patientMapper = new PatientMapperImpl();
 
     @InjectMocks
     private PatientService patientService;
