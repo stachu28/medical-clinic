@@ -1,5 +1,9 @@
 package com.github.stachu28.medical_clinic.service;
 
+import com.github.stachu28.medical_clinic.dto.PasswordChangeCommand;
+import com.github.stachu28.medical_clinic.dto.PatientCreateCommand;
+import com.github.stachu28.medical_clinic.dto.PatientDto;
+import com.github.stachu28.medical_clinic.dto.PatientUpdateCommand;
 import com.github.stachu28.medical_clinic.exception.PatientAlreadyExistsException;
 import com.github.stachu28.medical_clinic.exception.PatientNotFoundException;
 import com.github.stachu28.medical_clinic.model.Patient;
@@ -14,39 +18,52 @@ import java.util.List;
 public class PatientService {
     private final PatientRepository patientRepository;
 
-    public List<Patient> getAll() {
-        return patientRepository.findAll();
+    public List<PatientDto> getAll() {
+        return patientRepository.findAll().stream()
+                .map(this::toDto)
+                .toList();
     }
 
-    public Patient add(Patient patient) {
-        if (patientRepository.findByEmail(patient.getEmail()).isPresent()) {
-            throw new PatientAlreadyExistsException(patient.getEmail());
+    public PatientDto add(PatientCreateCommand command) {
+        if (patientRepository.findByEmail(command.email()).isPresent()) {
+            throw new PatientAlreadyExistsException(command.email());
         }
-        return patientRepository.addNew(patient);
+        Patient patient = new Patient(command.email(), command.password(), command.idCardNo(),
+                command.firstName(), command.lastName(), command.phoneNumber(), command.birthday());
+        return toDto(patientRepository.addNew(patient));
     }
 
-    public Patient getByEmail(String email) {
+    public PatientDto getByEmail(String email) {
+        return toDto(findPatient(email));
+    }
+
+    public void deleteByEmail(String email) {
+        findPatient(email);
+        patientRepository.deleteByEmail(email);
+    }
+
+    public PatientDto editByEmail(String email, PatientUpdateCommand command) {
+        Patient patient = findPatient(email);
+        patient.setFirstName(command.firstName());
+        patient.setLastName(command.lastName());
+        patient.setPhoneNumber(command.phoneNumber());
+        patient.setBirthday(command.birthday());
+        return toDto(patient);
+    }
+
+    public PatientDto changePassword(String email, PasswordChangeCommand command) {
+        Patient patient = findPatient(email);
+        patient.changePassword(command.password());
+        return toDto(patient);
+    }
+
+    private Patient findPatient(String email) {
         return patientRepository.findByEmail(email)
                 .orElseThrow(() -> new PatientNotFoundException(email));
     }
 
-    public void deleteByEmail(String email) {
-        getByEmail(email);
-        patientRepository.deleteByEmail(email);
-    }
-
-    public Patient editByEmail(String email, Patient newData) {
-        getByEmail(email);
-        if (!email.equals(newData.getEmail()) && patientRepository.findByEmail(newData.getEmail()).isPresent()) {
-            throw new PatientAlreadyExistsException(newData.getEmail());
-        }
-        patientRepository.deleteByEmail(email);
-        return patientRepository.addNew(newData);
-    }
-
-    public Patient changePassword(String email, String newPassword) {
-        Patient patient = getByEmail(email);
-        patient.changePassword(newPassword);
-        return patient;
+    private PatientDto toDto(Patient patient) {
+        return new PatientDto(patient.getEmail(), patient.getFirstName(), patient.getLastName(),
+                patient.getPhoneNumber(), patient.getBirthday());
     }
 }

@@ -1,5 +1,9 @@
 package com.github.stachu28.medical_clinic.service;
 
+import com.github.stachu28.medical_clinic.dto.PasswordChangeCommand;
+import com.github.stachu28.medical_clinic.dto.PatientCreateCommand;
+import com.github.stachu28.medical_clinic.dto.PatientDto;
+import com.github.stachu28.medical_clinic.dto.PatientUpdateCommand;
 import com.github.stachu28.medical_clinic.exception.InvalidPasswordException;
 import com.github.stachu28.medical_clinic.exception.PatientAlreadyExistsException;
 import com.github.stachu28.medical_clinic.exception.PatientNotFoundException;
@@ -31,37 +35,40 @@ class PatientServiceTest {
     @InjectMocks
     private PatientService patientService;
 
-    private Patient patient(String email) {
-        Patient p = new Patient();
-        p.setEmail(email);
-        return p;
+    private Patient anna() {
+        return new Patient("anna@example.com", "Tajne#2026", "ABC123456",
+                "Anna", "Nowak", "600100200", LocalDate.of(1990, 5, 12));
+    }
+
+    private PatientCreateCommand annaCommand(String password) {
+        return new PatientCreateCommand("anna@example.com", password, "ABC123456",
+                "Anna", "Nowak", "600100200", LocalDate.of(1990, 5, 12));
     }
 
     @Test
-    void getAllShouldReturnPatientsFromRepository() {
-        List<Patient> patients = List.of(patient("anna@example.com"), patient("jan@example.com"));
-        when(patientRepository.findAll()).thenReturn(patients);
+    void getAllShouldReturnPatientsAsDto() {
+        when(patientRepository.findAll()).thenReturn(List.of(anna()));
 
-        assertThat(patientService.getAll()).isEqualTo(patients);
+        assertThat(patientService.getAll()).containsExactly(
+                new PatientDto("anna@example.com", "Anna", "Nowak", "600100200", LocalDate.of(1990, 5, 12)));
     }
 
     @Test
     void addShouldSavePatientWhenEmailIsFree() {
-        Patient anna = patient("anna@example.com");
         when(patientRepository.findByEmail("anna@example.com")).thenReturn(Optional.empty());
-        when(patientRepository.addNew(anna)).thenReturn(anna);
+        when(patientRepository.addNew(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        assertThat(patientService.add(anna)).isSameAs(anna);
-        verify(patientRepository).addNew(anna);
+        PatientDto result = patientService.add(annaCommand("Tajne#2026"));
+
+        assertThat(result.email()).isEqualTo("anna@example.com");
+        verify(patientRepository).addNew(any());
     }
 
     @Test
     void addShouldThrowAndNotSaveWhenEmailAlreadyExists() {
-        Patient duplicate = patient("anna@example.com");
-        when(patientRepository.findByEmail("anna@example.com"))
-                .thenReturn(Optional.of(patient("anna@example.com")));
+        when(patientRepository.findByEmail("anna@example.com")).thenReturn(Optional.of(anna()));
 
-        assertThatThrownBy(() -> patientService.add(duplicate))
+        assertThatThrownBy(() -> patientService.add(annaCommand("Tajne#2026")))
                 .isInstanceOf(PatientAlreadyExistsException.class)
                 .hasMessage("patient with email anna@example.com already exists");
 
@@ -69,11 +76,20 @@ class PatientServiceTest {
     }
 
     @Test
-    void getByEmailShouldReturnPatientWhenExists() {
-        Patient anna = patient("anna@example.com");
-        when(patientRepository.findByEmail("anna@example.com")).thenReturn(Optional.of(anna));
+    void addShouldThrowAndNotSaveWhenPasswordIsBlank() {
+        when(patientRepository.findByEmail("anna@example.com")).thenReturn(Optional.empty());
 
-        assertThat(patientService.getByEmail("anna@example.com")).isSameAs(anna);
+        assertThatThrownBy(() -> patientService.add(annaCommand("   ")))
+                .isInstanceOf(InvalidPasswordException.class);
+
+        verify(patientRepository, never()).addNew(any());
+    }
+
+    @Test
+    void getByEmailShouldReturnDtoWhenExists() {
+        when(patientRepository.findByEmail("anna@example.com")).thenReturn(Optional.of(anna()));
+
+        assertThat(patientService.getByEmail("anna@example.com").lastName()).isEqualTo("Nowak");
     }
 
     @Test
@@ -87,8 +103,7 @@ class PatientServiceTest {
 
     @Test
     void deleteByEmailShouldDeleteWhenPatientExists() {
-        when(patientRepository.findByEmail("anna@example.com"))
-                .thenReturn(Optional.of(patient("anna@example.com")));
+        when(patientRepository.findByEmail("anna@example.com")).thenReturn(Optional.of(anna()));
 
         patientService.deleteByEmail("anna@example.com");
 
@@ -106,92 +121,54 @@ class PatientServiceTest {
     }
 
     @Test
-    void editByEmailShouldReplacePatientWhenEmailIsUnchanged() {
-        Patient newData = patient("anna@example.com");
-        newData.setLastName("Kowalska");
-        when(patientRepository.findByEmail("anna@example.com"))
-                .thenReturn(Optional.of(patient("anna@example.com")));
-        when(patientRepository.addNew(newData)).thenReturn(newData);
+    void editByEmailShouldChangeDataAndKeepPassword() {
+        Patient anna = anna();
+        when(patientRepository.findByEmail("anna@example.com")).thenReturn(Optional.of(anna));
+        PatientUpdateCommand command = new PatientUpdateCommand("Anna", "Kowalska",
+                "700800900", LocalDate.of(1991, 1, 1));
 
-        assertThat(patientService.editByEmail("anna@example.com", newData)).isSameAs(newData);
+        PatientDto result = patientService.editByEmail("anna@example.com", command);
 
-        verify(patientRepository).deleteByEmail("anna@example.com");
-        verify(patientRepository).addNew(newData);
-    }
-
-    @Test
-    void editByEmailShouldMovePatientWhenNewEmailIsFree() {
-        Patient newData = patient("anna.nowak@example.com");
-        when(patientRepository.findByEmail("anna@example.com"))
-                .thenReturn(Optional.of(patient("anna@example.com")));
-        when(patientRepository.findByEmail("anna.nowak@example.com")).thenReturn(Optional.empty());
-        when(patientRepository.addNew(newData)).thenReturn(newData);
-
-        assertThat(patientService.editByEmail("anna@example.com", newData)).isSameAs(newData);
-
-        verify(patientRepository).deleteByEmail("anna@example.com");
-        verify(patientRepository).addNew(newData);
-    }
-
-    @Test
-    void editByEmailShouldThrowAndChangeNothingWhenNewEmailBelongsToAnotherPatient() {
-        Patient newData = patient("jan@example.com");
-        when(patientRepository.findByEmail("anna@example.com"))
-                .thenReturn(Optional.of(patient("anna@example.com")));
-        when(patientRepository.findByEmail("jan@example.com"))
-                .thenReturn(Optional.of(patient("jan@example.com")));
-
-        assertThatThrownBy(() -> patientService.editByEmail("anna@example.com", newData))
-                .isInstanceOf(PatientAlreadyExistsException.class);
-
-        verify(patientRepository, never()).deleteByEmail(any());
-        verify(patientRepository, never()).addNew(any());
+        assertThat(result.lastName()).isEqualTo("Kowalska");
+        assertThat(result.phoneNumber()).isEqualTo("700800900");
+        assertThat(anna.getPassword()).isEqualTo("Tajne#2026");
+        assertThat(anna.getIdCardNo()).isEqualTo("ABC123456");
     }
 
     @Test
     void editByEmailShouldThrowWhenPatientDoesNotExist() {
         when(patientRepository.findByEmail("nikt@example.com")).thenReturn(Optional.empty());
+        PatientUpdateCommand command = new PatientUpdateCommand("Jan", "Nikt", "1", LocalDate.of(2000, 1, 1));
 
-        assertThatThrownBy(() -> patientService.editByEmail("nikt@example.com", patient("nikt@example.com")))
+        assertThatThrownBy(() -> patientService.editByEmail("nikt@example.com", command))
                 .isInstanceOf(PatientNotFoundException.class);
-
-        verify(patientRepository, never()).deleteByEmail(any());
-        verify(patientRepository, never()).addNew(any());
     }
 
     @Test
     void changePasswordShouldChangeOnlyPassword() {
-        Patient anna = new Patient("anna@example.com", "Tajne#2026", "ABC123456",
-                "Anna", "Nowak", "600100200", LocalDate.of(1990, 5, 12));
+        Patient anna = anna();
         when(patientRepository.findByEmail("anna@example.com")).thenReturn(Optional.of(anna));
 
-        Patient result = patientService.changePassword("anna@example.com", "Nowe#Haslo2026");
+        patientService.changePassword("anna@example.com", new PasswordChangeCommand("Nowe#Haslo2026"));
 
-        assertThat(result).isSameAs(anna);
         assertThat(anna.getPassword()).isEqualTo("Nowe#Haslo2026");
-        assertThat(anna.getEmail()).isEqualTo("anna@example.com");
         assertThat(anna.getIdCardNo()).isEqualTo("ABC123456");
-        assertThat(anna.getFirstName()).isEqualTo("Anna");
         assertThat(anna.getLastName()).isEqualTo("Nowak");
-        assertThat(anna.getPhoneNumber()).isEqualTo("600100200");
-        assertThat(anna.getBirthday()).isEqualTo(LocalDate.of(1990, 5, 12));
     }
 
     @Test
     void changePasswordShouldThrowWhenPasswordIsNull() {
-        when(patientRepository.findByEmail("anna@example.com"))
-                .thenReturn(Optional.of(patient("anna@example.com")));
+        when(patientRepository.findByEmail("anna@example.com")).thenReturn(Optional.of(anna()));
 
-        assertThatThrownBy(() -> patientService.changePassword("anna@example.com", null))
+        assertThatThrownBy(() -> patientService.changePassword("anna@example.com", new PasswordChangeCommand(null)))
                 .isInstanceOf(InvalidPasswordException.class);
     }
 
     @Test
     void changePasswordShouldThrowWhenPasswordIsBlank() {
-        when(patientRepository.findByEmail("anna@example.com"))
-                .thenReturn(Optional.of(patient("anna@example.com")));
+        when(patientRepository.findByEmail("anna@example.com")).thenReturn(Optional.of(anna()));
 
-        assertThatThrownBy(() -> patientService.changePassword("anna@example.com", "   "))
+        assertThatThrownBy(() -> patientService.changePassword("anna@example.com", new PasswordChangeCommand("   ")))
                 .isInstanceOf(InvalidPasswordException.class);
     }
 
@@ -199,7 +176,7 @@ class PatientServiceTest {
     void changePasswordShouldThrowWhenPatientDoesNotExist() {
         when(patientRepository.findByEmail("nikt@example.com")).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> patientService.changePassword("nikt@example.com", "Nowe#Haslo2026"))
+        assertThatThrownBy(() -> patientService.changePassword("nikt@example.com", new PasswordChangeCommand("Nowe#Haslo2026")))
                 .isInstanceOf(PatientNotFoundException.class);
     }
 }
