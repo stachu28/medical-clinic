@@ -1,0 +1,27 @@
+meta {
+  name: Zmiana hasła na puste
+  type: http
+  seq: 9
+}
+
+patch {
+  url: {{baseUrl}}/patients/anna.nowak@example.com/password
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "password": ""
+  }
+}
+
+assert {
+  res.status: eq 400
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}
