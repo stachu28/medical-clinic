@@ -1,10 +1,7 @@
 package com.github.stachu28.medical_clinic.model;
 
 import com.github.stachu28.medical_clinic.exception.InvalidPasswordException;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-import lombok.ToString;
+import lombok.*;
 
 import java.time.LocalDate;
 
@@ -28,6 +25,7 @@ public class Patient {
     @Setter
     private LocalDate birthday;
 
+    @Builder
     public Patient(String email, String password, String idCardNo, String firstName, String lastName,
                    String phoneNumber, LocalDate birthday) {
         requireValidPassword(password);

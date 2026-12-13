@@ -28,8 +28,15 @@ public class PatientService {
         if (patientRepository.findByEmail(command.email()).isPresent()) {
             throw new PatientAlreadyExistsException(command.email());
         }
-        Patient patient = new Patient(command.email(), command.password(), command.idCardNo(),
-                command.firstName(), command.lastName(), command.phoneNumber(), command.birthday());
+        Patient patient = Patient.builder()
+                .email(command.email())
+                .password(command.password())
+                .idCardNo(command.idCardNo())
+                .firstName(command.firstName())
+                .lastName(command.lastName())
+                .phoneNumber(command.phoneNumber())
+                .birthday(command.birthday())
+                .build();
         return patientMapper.toDto(patientRepository.addNew(patient));
     }
 
