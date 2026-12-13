@@ -1,0 +1,33 @@
+meta {
+  name: Rejestracja z błędnymi danymi
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/patients
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+      "email": "to-nie-jest-email",
+      "password": "krotkie",
+      "idCardNo": "XYZ",
+      "firstName": "",
+      "lastName": "Lis",
+      "phoneNumber": "500",
+      "birthday": "2044-02-20"
+    }
+}
+
+assert {
+  res.status: eq 400
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}
