@@ -1,0 +1,21 @@
+meta {
+  name: Nieistniejący pacjent
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/patients/nikt@example.com
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 404
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}
