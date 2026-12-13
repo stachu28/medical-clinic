@@ -4,14 +4,13 @@ import com.github.stachu28.medical_clinic.dto.PasswordChangeCommand;
 import com.github.stachu28.medical_clinic.dto.PatientCreateCommand;
 import com.github.stachu28.medical_clinic.dto.PatientDto;
 import com.github.stachu28.medical_clinic.dto.PatientUpdateCommand;
-import com.github.stachu28.medical_clinic.model.Patient;
 import com.github.stachu28.medical_clinic.service.PatientService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/patients")
@@ -31,12 +30,12 @@ public class PatientController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public PatientDto add(@RequestBody PatientCreateCommand command) {
+    public PatientDto add(@Valid @RequestBody PatientCreateCommand command) {
         return patientService.add(command);
     }
 
     @PutMapping("/{email}")
-    public PatientDto edit(@PathVariable String email, @RequestBody PatientUpdateCommand command) {
+    public PatientDto edit(@PathVariable String email, @Valid @RequestBody PatientUpdateCommand command) {
         return patientService.editByEmail(email, command);
     }
 
@@ -47,7 +46,7 @@ public class PatientController {
     }
 
     @PatchMapping("/{email}/password")
-    public PatientDto changePassword(@PathVariable String email, @RequestBody PasswordChangeCommand command) {
+    public PatientDto changePassword(@PathVariable String email, @Valid @RequestBody PasswordChangeCommand command) {
         return patientService.changePassword(email, command);
     }
 }
