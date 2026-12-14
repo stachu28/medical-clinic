@@ -1,0 +1,30 @@
+meta {
+  name: Edycja bez daty urodzenia
+  type: http
+  seq: 11
+}
+
+put {
+  url: {{baseUrl}}/patients/anna.nowak@example.com
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+      "firstName": null,
+      "lastName": "Kowalska",
+      "phoneNumber": "600100200",
+      "birthday": null
+  }
+}
+
+assert {
+  res.status: eq 400
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

@@ -1,0 +1,21 @@
+1. Skąd MapStruct wie, co przepisać, gdy nic nie konfigurujesz.
+    - Porównuje nazwy pól Patient i PatientDto.
+2. Po co procesor adnotacji i co dzieje się w czasie kompilacji.
+    - Procesor adnotacji to dodatek do kompilatora javac. Działa podczas ./mvnw compile czyli podczas uruchamia lokalnej
+     wersji narzędzia Maven Wrapper w celu skompilowania kodu źródłowego projektu. Podczas dzialania przechodzi po
+     klasach sprawdzając adnoracje na pdostawie ktorych tworzy model mapowania i eneruje nowy kod.
+3. Czemu w pomie są dwa wpisy MapStructa, mapstruct i mapstruct-processor.
+    - mapstruct to adnotacje @Mapper, @Mapping itd., do których odwołuje się kod.
+    - mapstruct-processor generuje implementację PatientMapperImpl.java i uruchamia się tylko podczas kompilacji, a nie
+    w działającej aplikacji.
+4. Gdzie lądują wygenerowane mappery i dlaczego tam.
+    - Do folderu target - to roboczy katalog builda do którego ląduje wszystko co powstało przy komilacji.
+    - Bo te pliki to "efekt uboczny kompilacji" - gdyby trafialy do src to zaśmiecałyby kod źródłowy.
+5. Jak skonfigurować mapowanie, gdy domyślne nie pasuje.
+    - Gdy domyślne mapowanie nie pasuje, dodaje się nad metodą @Mapping, w którym target to pole w DTO, a source to pole
+    w encji. Jeśli nazwy się różnią, piszę się np. @Mapping(target = "email", source = "emailAddress"). Jeśli pole jest
+    zagnieżdżone, używa się kropki, np. source = "address.city", żeby wyciągnąć city z obiektu address.
+6. Jak policzyć pole, którego źródło nie ma (@Named z qualifiedByName).
+    - Gdy pole w DTO nie ma odpowiednika w encji, tworzy się własną metodę z @Named("nazwa"), która wylicza tę wartość.
+    - W @Mapping podaje się target i qualifiedByName = "nazwa" — bez source, bo metoda sama bierze dane.
+    - Jeśli metoda przyjmuje cały obiekt źródłowy, np. Patient, dodaje się source = ".".

@@ -1,0 +1,33 @@
+meta {
+  name: Rejestracja bez hasła
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/patients
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "email": "jan.kowalski@example.com",
+    "password": "",
+    "idCardNo": "XYZ987654",
+    "firstName": "Jan",
+    "lastName": "Kowalski",
+    "phoneNumber": "600300400",
+    "birthday": "1985-03-20"
+  }
+}
+
+assert {
+  res.status: eq 400
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}
