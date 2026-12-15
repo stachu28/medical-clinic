@@ -4,9 +4,8 @@ import com.github.stachu28.medical_clinic.dto.PasswordChangeCommand;
 import com.github.stachu28.medical_clinic.dto.PatientCreateCommand;
 import com.github.stachu28.medical_clinic.dto.PatientDto;
 import com.github.stachu28.medical_clinic.dto.PatientUpdateCommand;
-import com.github.stachu28.medical_clinic.exception.InvalidPasswordException;
-import com.github.stachu28.medical_clinic.exception.PatientAlreadyExistsException;
-import com.github.stachu28.medical_clinic.exception.PatientNotFoundException;
+import com.github.stachu28.medical_clinic.exception.MedicalClinicError;
+import com.github.stachu28.medical_clinic.exception.MedicalClinicException;
 import com.github.stachu28.medical_clinic.mapper.PatientMapper;
 import com.github.stachu28.medical_clinic.mapper.PatientMapperImpl;
 import com.github.stachu28.medical_clinic.model.Patient;
@@ -74,8 +73,9 @@ class PatientServiceTest {
         when(patientRepository.findByEmail("anna@example.com")).thenReturn(Optional.of(anna()));
 
         assertThatThrownBy(() -> patientService.add(annaCommand("Tajne#2026")))
-                .isInstanceOf(PatientAlreadyExistsException.class)
-                .hasMessage("patient with email anna@example.com already exists");
+                .isInstanceOf(MedicalClinicException.class)
+                .hasFieldOrPropertyWithValue("error", MedicalClinicError.PATIENT_ALREADY_EXISTS)
+                .hasMessage("patient with email anna@example.com already exists");;
 
         verify(patientRepository, never()).addNew(any());
     }
@@ -85,7 +85,8 @@ class PatientServiceTest {
         when(patientRepository.findByEmail("anna@example.com")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> patientService.add(annaCommand("   ")))
-                .isInstanceOf(InvalidPasswordException.class);
+                .isInstanceOf(MedicalClinicException.class)
+                .hasFieldOrPropertyWithValue("error", MedicalClinicError.INVALID_PASSWORD);
 
         verify(patientRepository, never()).addNew(any());
     }
@@ -102,8 +103,9 @@ class PatientServiceTest {
         when(patientRepository.findByEmail("nikt@example.com")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> patientService.getByEmail("nikt@example.com"))
-                .isInstanceOf(PatientNotFoundException.class)
-                .hasMessage("patient with email nikt@example.com does not exist");
+                .isInstanceOf(MedicalClinicException.class)
+                .hasFieldOrPropertyWithValue("error", MedicalClinicError.PATIENT_NOT_FOUND)
+                .hasMessage("patient with email nikt@example.com does not exist");;
     }
 
     @Test
@@ -120,7 +122,8 @@ class PatientServiceTest {
         when(patientRepository.findByEmail("nikt@example.com")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> patientService.deleteByEmail("nikt@example.com"))
-                .isInstanceOf(PatientNotFoundException.class);
+                .isInstanceOf(MedicalClinicException.class)
+                .hasFieldOrPropertyWithValue("error", MedicalClinicError.PATIENT_NOT_FOUND);
 
         verify(patientRepository, never()).deleteByEmail(any());
     }
@@ -146,7 +149,8 @@ class PatientServiceTest {
         PatientUpdateCommand command = new PatientUpdateCommand("Jan", "Nikt", "1", LocalDate.of(2000, 1, 1));
 
         assertThatThrownBy(() -> patientService.editByEmail("nikt@example.com", command))
-                .isInstanceOf(PatientNotFoundException.class);
+                .isInstanceOf(MedicalClinicException.class)
+                .hasFieldOrPropertyWithValue("error", MedicalClinicError.PATIENT_NOT_FOUND);
     }
 
     @Test
@@ -166,7 +170,8 @@ class PatientServiceTest {
         when(patientRepository.findByEmail("anna@example.com")).thenReturn(Optional.of(anna()));
 
         assertThatThrownBy(() -> patientService.changePassword("anna@example.com", new PasswordChangeCommand(null)))
-                .isInstanceOf(InvalidPasswordException.class);
+                .isInstanceOf(MedicalClinicException.class)
+                .hasFieldOrPropertyWithValue("error", MedicalClinicError.INVALID_PASSWORD);
     }
 
     @Test
@@ -174,7 +179,8 @@ class PatientServiceTest {
         when(patientRepository.findByEmail("anna@example.com")).thenReturn(Optional.of(anna()));
 
         assertThatThrownBy(() -> patientService.changePassword("anna@example.com", new PasswordChangeCommand("   ")))
-                .isInstanceOf(InvalidPasswordException.class);
+                .isInstanceOf(MedicalClinicException.class)
+                .hasFieldOrPropertyWithValue("error", MedicalClinicError.INVALID_PASSWORD);
     }
 
     @Test
@@ -182,6 +188,7 @@ class PatientServiceTest {
         when(patientRepository.findByEmail("nikt@example.com")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> patientService.changePassword("nikt@example.com", new PasswordChangeCommand("Nowe#Haslo2026")))
-                .isInstanceOf(PatientNotFoundException.class);
+                .isInstanceOf(MedicalClinicException.class)
+                .hasFieldOrPropertyWithValue("error", MedicalClinicError.PATIENT_NOT_FOUND);
     }
 }

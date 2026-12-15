@@ -12,6 +12,7 @@ get {
 
 assert {
   res.status: eq 404
+  res.body.code: eq PATIENT_NOT_FOUND
 }
 
 settings {

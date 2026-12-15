@@ -4,8 +4,8 @@ import com.github.stachu28.medical_clinic.dto.PasswordChangeCommand;
 import com.github.stachu28.medical_clinic.dto.PatientCreateCommand;
 import com.github.stachu28.medical_clinic.dto.PatientDto;
 import com.github.stachu28.medical_clinic.dto.PatientUpdateCommand;
-import com.github.stachu28.medical_clinic.exception.PatientAlreadyExistsException;
-import com.github.stachu28.medical_clinic.exception.PatientNotFoundException;
+import com.github.stachu28.medical_clinic.exception.MedicalClinicError;
+import com.github.stachu28.medical_clinic.exception.MedicalClinicException;
 import com.github.stachu28.medical_clinic.mapper.PatientMapper;
 import com.github.stachu28.medical_clinic.model.Patient;
 import com.github.stachu28.medical_clinic.repository.PatientRepository;
@@ -24,9 +24,10 @@ public class PatientService {
         return patientMapper.toDto(patientRepository.findAll());
     }
 
-    public PatientDto add(PatientCreateCommand command) {
+    public synchronized PatientDto add(PatientCreateCommand command) {
         if (patientRepository.findByEmail(command.email()).isPresent()) {
-            throw new PatientAlreadyExistsException(command.email());
+            throw new MedicalClinicException(MedicalClinicError.PATIENT_ALREADY_EXISTS, "patient with email "
+            + command.email() + " already exists");
         }
         Patient patient = Patient.builder()
                 .email(command.email())
@@ -40,29 +41,30 @@ public class PatientService {
         return patientMapper.toDto(patientRepository.addNew(patient));
     }
 
-    public PatientDto getByEmail(String email) {
+    public synchronized PatientDto getByEmail(String email) {
         return patientMapper.toDto(findPatient(email));
     }
 
-    public void deleteByEmail(String email) {
+    public synchronized void deleteByEmail(String email) {
         findPatient(email);
         patientRepository.deleteByEmail(email);
     }
 
-    public PatientDto editByEmail(String email, PatientUpdateCommand command) {
+    public synchronized PatientDto editByEmail(String email, PatientUpdateCommand command) {
         Patient patient = findPatient(email);
         patientMapper.update(command, patient);
         return patientMapper.toDto(patient);
     }
 
-    public PatientDto changePassword(String email, PasswordChangeCommand command) {
+    public synchronized PatientDto changePassword(String email, PasswordChangeCommand command) {
         Patient patient = findPatient(email);
         patient.changePassword(command.password());
         return patientMapper.toDto(patient);
     }
 
-    private Patient findPatient(String email) {
+    private synchronized Patient findPatient(String email) {
         return patientRepository.findByEmail(email)
-                .orElseThrow(() -> new PatientNotFoundException(email));
+                .orElseThrow(() -> new MedicalClinicException(MedicalClinicError.PATIENT_NOT_FOUND, "patient with " +
+                        "email " + email + " does not exist"));
     }
 }

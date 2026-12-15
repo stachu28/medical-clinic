@@ -1,0 +1,23 @@
+meta {
+  name: Urwany JSON
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{baseUrl}}/patients
+  body: text
+  auth: inherit
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:text {
+  {"email":
+}
+
+assert {
+  res.status: eq 400
+}

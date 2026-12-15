@@ -1,6 +1,7 @@
 package com.github.stachu28.medical_clinic.model;
 
-import com.github.stachu28.medical_clinic.exception.InvalidPasswordException;
+import com.github.stachu28.medical_clinic.exception.MedicalClinicError;
+import com.github.stachu28.medical_clinic.exception.MedicalClinicException;
 import lombok.*;
 
 import java.time.LocalDate;
@@ -45,7 +46,7 @@ public class Patient {
 
     private static void requireValidPassword(String password) {
         if (password == null || password.isBlank()) {
-            throw new InvalidPasswordException();
+            throw new MedicalClinicException(MedicalClinicError.INVALID_PASSWORD, "password cannot be empty");
         }
     }
 }

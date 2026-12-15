@@ -13,28 +13,28 @@ public class InMemoryPatientRepository implements PatientRepository {
     private final Map<String, Patient> patients = new LinkedHashMap<>();
 
     @Override
-    public List<Patient> findAll() {
+    public synchronized List<Patient> findAll() {
         return List.copyOf(patients.values());
     }
 
     @Override
-    public Optional<Patient> findByEmail(String email) {
+    public synchronized Optional<Patient> findByEmail(String email) {
         return Optional.ofNullable(patients.get(email));
     }
 
     @Override
-    public Patient addNew(Patient patient) {
+    public synchronized Patient addNew(Patient patient) {
         patients.put(patient.getEmail(), patient);
         return patient;
     }
 
     @Override
-    public void deleteByEmail(String email) {
+    public synchronized void deleteByEmail(String email) {
         patients.remove(email);
     }
 
     @Override
-    public Patient editByEmail(String email, Patient newData) {
+    public synchronized Patient editByEmail(String email, Patient newData) {
         patients.replace(email, newData);
         return newData;
     }
