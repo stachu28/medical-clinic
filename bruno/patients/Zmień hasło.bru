@@ -1,0 +1,25 @@
+meta {
+  name: Zmień hasło
+  type: http
+  seq: 6
+}
+
+patch {
+  url: {{baseUrl}}/patients/anna.nowak@example.com/password
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {"password": "Nowe#Haslo2026"}
+}
+
+assert {
+  res.status: eq 200
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

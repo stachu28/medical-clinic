@@ -1,0 +1,15 @@
+meta {
+  name: Nieznany adres
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{baseUrl}}/pacjenci
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 404
+}

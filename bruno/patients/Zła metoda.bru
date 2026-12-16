@@ -1,0 +1,15 @@
+meta {
+  name: Zła metoda
+  type: http
+  seq: 17
+}
+
+patch {
+  url: {{baseUrl}}/patients
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 405
+}
