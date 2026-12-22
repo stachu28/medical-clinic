@@ -59,36 +59,36 @@ class PatientServiceTest {
 
     @Test
     void addShouldSavePatientWhenEmailIsFree() {
-        when(patientRepository.findByEmail("anna@example.com")).thenReturn(Optional.empty());
-        when(patientRepository.addNew(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(patientRepository.existsByEmail("anna@example.com")).thenReturn(false);
+        when(patientRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         PatientDto result = patientService.add(annaCommand("Tajne#2026"));
 
         assertThat(result.email()).isEqualTo("anna@example.com");
-        verify(patientRepository).addNew(any());
+        verify(patientRepository).save(any());
     }
 
     @Test
     void addShouldThrowAndNotSaveWhenEmailAlreadyExists() {
-        when(patientRepository.findByEmail("anna@example.com")).thenReturn(Optional.of(anna()));
+        when(patientRepository.existsByEmail("anna@example.com")).thenReturn(true);
 
         assertThatThrownBy(() -> patientService.add(annaCommand("Tajne#2026")))
                 .isInstanceOf(MedicalClinicException.class)
                 .hasFieldOrPropertyWithValue("error", MedicalClinicError.PATIENT_ALREADY_EXISTS)
-                .hasMessage("patient with email anna@example.com already exists");;
+                .hasMessage("patient with email anna@example.com already exists");
 
-        verify(patientRepository, never()).addNew(any());
+        verify(patientRepository, never()).save(any());
     }
 
     @Test
     void addShouldThrowAndNotSaveWhenPasswordIsBlank() {
-        when(patientRepository.findByEmail("anna@example.com")).thenReturn(Optional.empty());
+        when(patientRepository.existsByEmail("anna@example.com")).thenReturn(false);
 
         assertThatThrownBy(() -> patientService.add(annaCommand("   ")))
                 .isInstanceOf(MedicalClinicException.class)
                 .hasFieldOrPropertyWithValue("error", MedicalClinicError.INVALID_PASSWORD);
 
-        verify(patientRepository, never()).addNew(any());
+        verify(patientRepository, never()).save(any());
     }
 
     @Test
@@ -105,16 +105,17 @@ class PatientServiceTest {
         assertThatThrownBy(() -> patientService.getByEmail("nikt@example.com"))
                 .isInstanceOf(MedicalClinicException.class)
                 .hasFieldOrPropertyWithValue("error", MedicalClinicError.PATIENT_NOT_FOUND)
-                .hasMessage("patient with email nikt@example.com does not exist");;
+                .hasMessage("patient with email nikt@example.com does not exist");
     }
 
     @Test
     void deleteByEmailShouldDeleteWhenPatientExists() {
-        when(patientRepository.findByEmail("anna@example.com")).thenReturn(Optional.of(anna()));
+        Patient anna = anna();
+        when(patientRepository.findByEmail("anna@example.com")).thenReturn(Optional.of(anna));
 
         patientService.deleteByEmail("anna@example.com");
 
-        verify(patientRepository).deleteByEmail("anna@example.com");
+        verify(patientRepository).delete(anna);
     }
 
     @Test
@@ -125,13 +126,14 @@ class PatientServiceTest {
                 .isInstanceOf(MedicalClinicException.class)
                 .hasFieldOrPropertyWithValue("error", MedicalClinicError.PATIENT_NOT_FOUND);
 
-        verify(patientRepository, never()).deleteByEmail(any());
+        verify(patientRepository, never()).delete(any());
     }
 
     @Test
     void editByEmailShouldChangeDataAndKeepPassword() {
         Patient anna = anna();
         when(patientRepository.findByEmail("anna@example.com")).thenReturn(Optional.of(anna));
+        when(patientRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         PatientUpdateCommand command = new PatientUpdateCommand("Anna", "Kowalska",
                 "700800900", LocalDate.of(1991, 1, 1));
 
@@ -141,6 +143,7 @@ class PatientServiceTest {
         assertThat(result.phoneNumber()).isEqualTo("700800900");
         assertThat(anna.getPassword()).isEqualTo("Tajne#2026");
         assertThat(anna.getIdCardNo()).isEqualTo("ABC123456");
+        verify(patientRepository).save(anna);
     }
 
     @Test
@@ -163,6 +166,7 @@ class PatientServiceTest {
         assertThat(anna.getPassword()).isEqualTo("Nowe#Haslo2026");
         assertThat(anna.getIdCardNo()).isEqualTo("ABC123456");
         assertThat(anna.getLastName()).isEqualTo("Nowak");
+        verify(patientRepository).save(anna);
     }
 
     @Test

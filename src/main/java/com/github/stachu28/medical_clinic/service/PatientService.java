@@ -25,9 +25,9 @@ public class PatientService {
     }
 
     public synchronized PatientDto add(PatientCreateCommand command) {
-        if (patientRepository.findByEmail(command.email()).isPresent()) {
+        if (patientRepository.existsByEmail(command.email())) {
             throw new MedicalClinicException(MedicalClinicError.PATIENT_ALREADY_EXISTS, "patient with email "
-            + command.email() + " already exists");
+                    + command.email() + " already exists");
         }
         Patient patient = Patient.builder()
                 .email(command.email())
@@ -38,7 +38,7 @@ public class PatientService {
                 .phoneNumber(command.phoneNumber())
                 .birthday(command.birthday())
                 .build();
-        return patientMapper.toDto(patientRepository.addNew(patient));
+        return patientMapper.toDto(patientRepository.save(patient));
     }
 
     public synchronized PatientDto getByEmail(String email) {
@@ -46,20 +46,20 @@ public class PatientService {
     }
 
     public synchronized void deleteByEmail(String email) {
-        findPatient(email);
-        patientRepository.deleteByEmail(email);
+        Patient patient = findPatient(email);
+        patientRepository.delete(patient);
     }
 
     public synchronized PatientDto editByEmail(String email, PatientUpdateCommand command) {
         Patient patient = findPatient(email);
         patientMapper.update(command, patient);
-        return patientMapper.toDto(patient);
+        return patientMapper.toDto(patientRepository.save(patient));
     }
 
     public synchronized PatientDto changePassword(String email, PasswordChangeCommand command) {
         Patient patient = findPatient(email);
         patient.changePassword(command.password());
-        return patientMapper.toDto(patient);
+        return patientMapper.toDto(patientRepository.save(patient));
     }
 
     private synchronized Patient findPatient(String email) {

@@ -14,6 +14,7 @@ public interface PatientMapper {
     PatientDto toDto(Patient patient);
     List<PatientDto> toDto(List<Patient> patient);
 
+    @Mapping(target = "id", ignore = true)
     @Mapping(target = "email", ignore = true)
     @Mapping(target = "idCardNo", ignore = true)
     void update(PatientUpdateCommand command, @MappingTarget Patient patient);
